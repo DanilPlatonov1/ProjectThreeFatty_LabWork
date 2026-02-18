@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="ThreeFattyContcrats/ThreeFattyContcrats.csproj" />
+  <Project Path="ThreeFatMenTests/ThreeFatMenTests.csproj" Id="53dc0628-325e-4e3b-88ac-f6133dec2bbc" />
+  <Project Path="ThreeFattyContcrats/ThreeFatMenContracts.csproj" />
 </Solution>
