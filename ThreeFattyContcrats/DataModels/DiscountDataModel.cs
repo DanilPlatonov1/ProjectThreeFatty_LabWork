@@ -38,8 +38,6 @@ public class DiscountDataModel : IValidation
             throw new ValidationException("Поле ClientId не может быть пустым");
         if (!ClientId.IsGuid())
             throw new ValidationException("Значение в поле ClientId не является GUID");
-
-        // Изменено: проверка для флагового перечисления
         if (Type == DiscountType.None)
             throw new ValidationException("Должен быть указан хотя бы один тип скидки");
 
@@ -49,13 +47,11 @@ public class DiscountDataModel : IValidation
             throw new ValidationException("Дата начала действия скидки должна быть раньше даты окончания");
     }
 
-    // Добавлен вспомогательный метод для проверки наличия конкретного типа скидки
     public bool HasDiscountType(DiscountType discountType)
     {
         return Type.HasFlag(discountType);
     }
 
-    // Добавлен метод для получения списка активных скидок
     public List<DiscountType> GetActiveDiscountTypes()
     {
         var result = new List<DiscountType>();
