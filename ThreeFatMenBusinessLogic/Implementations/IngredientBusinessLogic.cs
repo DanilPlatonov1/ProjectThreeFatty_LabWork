@@ -53,7 +53,6 @@ public class IngredientBusinessLogic : IIngredientBusinessLogicContract
         ArgumentNullException.ThrowIfNull(ingredientDataModel);
         ingredientDataModel.Validate();
 
-        // Проверка на уникальность имени
         var existing = _ingredientStorage.GetElementByName(ingredientDataModel.Name);
         if (existing != null && existing.Id != ingredientDataModel.Id)
         {
@@ -69,14 +68,12 @@ public class IngredientBusinessLogic : IIngredientBusinessLogicContract
         ArgumentNullException.ThrowIfNull(ingredientDataModel);
         ingredientDataModel.Validate();
 
-        // Проверка существования
         var existing = _ingredientStorage.GetElementById(ingredientDataModel.Id);
         if (existing == null)
         {
             throw new ElementNotFoundException(ingredientDataModel.Id);
         }
 
-        // Проверка на уникальность имени
         var sameName = _ingredientStorage.GetElementByName(ingredientDataModel.Name);
         if (sameName != null && sameName.Id != ingredientDataModel.Id)
         {

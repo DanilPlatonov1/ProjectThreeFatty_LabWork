@@ -84,14 +84,12 @@ public class DiscountBusinessLogic : IDiscountBusinessLogicContract
         ArgumentNullException.ThrowIfNull(discountDataModel);
         discountDataModel.Validate();
 
-        // Проверка существования клиента
         var client = _clientStorage.GetElementById(discountDataModel.ClientId);
         if (client == null)
         {
             throw new ElementNotFoundException($"Client with id {discountDataModel.ClientId} not found");
         }
 
-        // Проверка на пересечение с активными скидками
         var activeDiscounts = _discountStorage.GetActiveDiscountsForClient(discountDataModel.ClientId, discountDataModel.ValidFrom);
         if (activeDiscounts != null && activeDiscounts.Any(d => d.Type.HasFlag(discountDataModel.Type)))
         {
@@ -107,14 +105,12 @@ public class DiscountBusinessLogic : IDiscountBusinessLogicContract
         ArgumentNullException.ThrowIfNull(discountDataModel);
         discountDataModel.Validate();
 
-        // Проверка существования скидки
         var existing = _discountStorage.GetElementById(discountDataModel.Id);
         if (existing == null)
         {
             throw new ElementNotFoundException(discountDataModel.Id);
         }
 
-        // Проверка существования клиента
         var client = _clientStorage.GetElementById(discountDataModel.ClientId);
         if (client == null)
         {
@@ -138,7 +134,6 @@ public class DiscountBusinessLogic : IDiscountBusinessLogicContract
             throw new ValidationException("Id is not a unique identifier");
         }
 
-        // Проверка существования скидки
         var existing = _discountStorage.GetElementById(id);
         if (existing == null)
         {
@@ -152,7 +147,6 @@ public class DiscountBusinessLogic : IDiscountBusinessLogicContract
     {
         _logger.LogInformation("CalculateMonthlyDiscounts for date: {calculationDate}", calculationDate);
 
-        // Берем первый день месяца для расчета
         var startDate = new DateTime(calculationDate.Year, calculationDate.Month, 1).AddMonths(-1);
         var endDate = startDate.AddMonths(1).AddDays(-1);
 
@@ -164,17 +158,14 @@ public class DiscountBusinessLogic : IDiscountBusinessLogicContract
 
         foreach (var client in clients)
         {
-            // Получаем все оплаченные заказы клиента за предыдущий месяц
             var orders = _orderStorage.GetList(startDate, endDate, client.Id, OrderStatus.Paid);
             if (orders == null || orders.Count == 0)
             {
                 continue;
             }
 
-            // Суммируем все покупки
             var totalSpent = orders.Sum(o => o.FinalAmount);
 
-            // Рассчитываем скидку (например, 1% за каждые 1000 рублей)
             var discountPercent = Math.Floor(totalSpent / 1000);
             if (discountPercent > 0)
             {

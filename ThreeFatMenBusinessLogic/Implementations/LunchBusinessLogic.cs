@@ -71,14 +71,12 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
         ArgumentNullException.ThrowIfNull(lunchDataModel);
         lunchDataModel.Validate();
 
-        // Проверка на уникальность названия
         var existing = _lunchStorage.GetElementByName(lunchDataModel.Name);
         if (existing != null)
         {
             throw new ElementExistsException("Name", lunchDataModel.Name);
         }
 
-        // Проверка существования ингредиентов
         foreach (var ingredient in lunchDataModel.Ingredients)
         {
             var ing = _ingredientStorage.GetElementById(ingredient.IngredientId);
@@ -97,21 +95,18 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
         ArgumentNullException.ThrowIfNull(lunchDataModel);
         lunchDataModel.Validate();
 
-        // Проверка существования
         var existing = _lunchStorage.GetElementById(lunchDataModel.Id);
         if (existing == null)
         {
             throw new ElementNotFoundException(lunchDataModel.Id);
         }
 
-        // Проверка на уникальность названия
         var sameName = _lunchStorage.GetElementByName(lunchDataModel.Name);
         if (sameName != null && sameName.Id != lunchDataModel.Id)
         {
             throw new ElementExistsException("Name", lunchDataModel.Name);
         }
 
-        // Проверка существования ингредиентов
         foreach (var ingredient in lunchDataModel.Ingredients)
         {
             var ing = _ingredientStorage.GetElementById(ingredient.IngredientId);
@@ -121,14 +116,13 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
             }
         }
 
-        // Если изменилась цена - записываем в историю
         if (existing.BasePrice != lunchDataModel.BasePrice)
         {
             _priceHistoryLogic.RecordPriceChange(
                 lunchDataModel.Id,
                 existing.BasePrice,
                 lunchDataModel.BasePrice,
-                "System", // Здесь должен быть текущий пользователь
+                "System",
                 "Изменение цены обеда"
             );
         }

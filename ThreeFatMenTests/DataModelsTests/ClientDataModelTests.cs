@@ -101,7 +101,7 @@ internal class ClientDataModelTests
         var clientId = Guid.NewGuid().ToString();
         var fullName = "Иван Иванов";
         var phoneNumber = "+7-777-777-77-77";
-        var email = "ivan@mail.ru";  // Добавлено!
+        var email = "ivan@mail.ru";
         var monthlyPurchaseTotal = 1500.50m;
         var currentDiscountPercent = 10.5m;
 
@@ -113,7 +113,7 @@ internal class ClientDataModelTests
             Assert.That(client.Id, Is.EqualTo(clientId));
             Assert.That(client.FullName, Is.EqualTo(fullName));
             Assert.That(client.PhoneNumber, Is.EqualTo(phoneNumber));
-            Assert.That(client.Email, Is.EqualTo(email));  // Добавлено!
+            Assert.That(client.Email, Is.EqualTo(email));
             Assert.That(client.MonthlyPurchaseTotal, Is.EqualTo(monthlyPurchaseTotal));
             Assert.That(client.CurrentDiscountPercent, Is.EqualTo(currentDiscountPercent));
         });

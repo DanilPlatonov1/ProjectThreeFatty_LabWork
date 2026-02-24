@@ -31,7 +31,6 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetAllWriteOffs_ReturnList_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
         var orderId = Guid.NewGuid().ToString();
@@ -45,10 +44,8 @@ internal class IngredientWriteOffBusinessLogicTests
         _writeOffStorageMock.Setup(x => x.GetList(startDate, endDate, orderId, null))
             .Returns(listOriginal);
 
-        // Act
         var list = _writeOffBusinessLogic.GetAllWriteOffs(startDate, endDate, orderId, null);
 
-        // Assert
         Assert.That(list, Is.Not.Null);
         Assert.That(list, Is.EquivalentTo(listOriginal));
         _writeOffStorageMock.Verify(x => x.GetList(startDate, endDate, orderId, null), Times.Once);
@@ -57,17 +54,14 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetAllWriteOffs_ReturnEmptyList_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
 
         _writeOffStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns([]);
 
-        // Act
         var list = _writeOffBusinessLogic.GetAllWriteOffs(startDate, endDate, null, null);
 
-        // Assert
         Assert.That(list, Is.Not.Null);
         Assert.That(list, Has.Count.EqualTo(0));
         _writeOffStorageMock.Verify(x => x.GetList(startDate, endDate, null, null), Times.Once);
@@ -76,14 +70,12 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetAllWriteOffs_ReturnNull_ThrowException_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
 
         _writeOffStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns((List<IngredientWriteOffDataModel>)null!);
 
-        // Act & Assert
         Assert.That(() => _writeOffBusinessLogic.GetAllWriteOffs(startDate, endDate, null, null),
             Throws.TypeOf<NullListException>());
         _writeOffStorageMock.Verify(x => x.GetList(startDate, endDate, null, null), Times.Once);
@@ -92,11 +84,9 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetAllWriteOffs_IncorrectDates_ThrowException_Test()
     {
-        // Arrange
         var startDate = DateTime.Now;
-        var endDate = DateTime.Now.AddDays(-30); // endDate меньше startDate
+        var endDate = DateTime.Now.AddDays(-30);
 
-        // Act & Assert
         Assert.That(() => _writeOffBusinessLogic.GetAllWriteOffs(startDate, endDate, null, null),
             Throws.TypeOf<IncorrectDatesException>());
         _writeOffStorageMock.Verify(x => x.GetList(It.IsAny<DateTime>(), It.IsAny<DateTime>(),
@@ -106,7 +96,6 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void RecordWriteOff_CorrectRecord_Test()
     {
-        // Arrange
         var flag = false;
         var record = new IngredientWriteOffDataModel(
             Guid.NewGuid().ToString(),
@@ -124,10 +113,8 @@ internal class IngredientWriteOffBusinessLogicTests
                        x.Quantity == record.Quantity;
             });
 
-        // Act
         _writeOffBusinessLogic.RecordWriteOff(record);
 
-        // Assert
         _writeOffStorageMock.Verify(x => x.AddElement(It.IsAny<IngredientWriteOffDataModel>()), Times.Once);
         Assert.That(flag, Is.True);
     }
@@ -135,7 +122,6 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void RecordWriteOff_NullRecord_ThrowException_Test()
     {
-        // Act & Assert
         Assert.That(() => _writeOffBusinessLogic.RecordWriteOff(null), Throws.TypeOf<ArgumentNullException>());
         _writeOffStorageMock.Verify(x => x.AddElement(It.IsAny<IngredientWriteOffDataModel>()), Times.Never);
     }
@@ -143,7 +129,6 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void RecordWriteOff_InvalidRecord_ThrowException_Test()
     {
-        // Act & Assert
         Assert.That(() => _writeOffBusinessLogic.RecordWriteOff(
             new IngredientWriteOffDataModel("id", "", "", -5, DateTime.Now)),
             Throws.TypeOf<ValidationException>());
@@ -153,7 +138,6 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetTotalWriteOffsByIngredient_ReturnDictionary_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
         var ingredientId1 = Guid.NewGuid().ToString();
@@ -169,13 +153,11 @@ internal class IngredientWriteOffBusinessLogicTests
         _writeOffStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns(writeOffs);
 
-        // Act
         var result = _writeOffBusinessLogic.GetTotalWriteOffsByIngredient(startDate, endDate);
 
-        // Assert
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Count, Is.EqualTo(2));
-        Assert.That(result[ingredientId1], Is.EqualTo(0.8m)); // 0.5 + 0.3
+        Assert.That(result[ingredientId1], Is.EqualTo(0.8m));
         Assert.That(result[ingredientId2], Is.EqualTo(0.2m));
         _writeOffStorageMock.Verify(x => x.GetList(startDate, endDate, null, null), Times.Once);
     }
@@ -183,17 +165,14 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetTotalWriteOffsByIngredient_EmptyList_ReturnEmptyDictionary_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
 
         _writeOffStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns([]);
 
-        // Act
         var result = _writeOffBusinessLogic.GetTotalWriteOffsByIngredient(startDate, endDate);
 
-        // Assert
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Count, Is.EqualTo(0));
     }
@@ -201,11 +180,9 @@ internal class IngredientWriteOffBusinessLogicTests
     [Test]
     public void GetTotalWriteOffsByIngredient_IncorrectDates_ThrowException_Test()
     {
-        // Arrange
         var startDate = DateTime.Now;
-        var endDate = DateTime.Now.AddDays(-30); // endDate меньше startDate
+        var endDate = DateTime.Now.AddDays(-30);
 
-        // Act & Assert
         Assert.That(() => _writeOffBusinessLogic.GetTotalWriteOffsByIngredient(startDate, endDate),
             Throws.TypeOf<IncorrectDatesException>());
         _writeOffStorageMock.Verify(x => x.GetList(It.IsAny<DateTime>(), It.IsAny<DateTime>(),

@@ -25,14 +25,12 @@ public class OrderDataModel : IValidation
         Status = status;
         Items = items;
 
-        // Рассчитываем суммы на основе позиций
         CalculateAmounts();
     }
 
     private void CalculateAmounts()
     {
         TotalAmount = Items?.Sum(x => x.TotalPrice) ?? 0;
-        // Здесь в будущем будет логика расчета скидки
         DiscountAmount = 0;
         FinalAmount = TotalAmount - DiscountAmount;
     }
@@ -54,7 +52,6 @@ public class OrderDataModel : IValidation
         if (FinalAmount <= 0)
             throw new ValidationException("Итоговая сумма должна быть положительной");
 
-        // Валидируем все позиции заказа
         foreach (var item in Items)
         {
             item.Validate();

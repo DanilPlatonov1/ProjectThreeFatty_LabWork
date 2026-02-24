@@ -42,13 +42,11 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
         _logger.LogInformation("GetAllOrders with startDate: {startDate}, endDate: {endDate}, clientId: {clientId}",
             startDate, endDate, clientId);
 
-        // Проверка корректности дат
         if (startDate.HasValue && endDate.HasValue && startDate.Value > endDate.Value)
         {
             throw new IncorrectDatesException(startDate.Value, endDate.Value);
         }
 
-        // Проверка clientId, если он указан
         if (!string.IsNullOrWhiteSpace(clientId) && !Guid.TryParse(clientId, out _))
         {
             throw new ValidationException("ClientId is not a unique identifier");
@@ -79,16 +77,13 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
         _logger.LogInformation("Create order: {json}", JsonSerializer.Serialize(orderDataModel));
         ArgumentNullException.ThrowIfNull(orderDataModel);
 
-        // Валидация заказа
         orderDataModel.Validate();
 
-        // Проверка наличия всех ингредиентов
         if (!CheckIngredientsAvailability(orderDataModel))
         {
             throw new ValidationException("Недостаточно ингредиентов для приготовления заказа");
         }
 
-        // Если указан клиент, проверяем его существование
         if (!string.IsNullOrWhiteSpace(orderDataModel.ClientId))
         {
             var client = _clientStorage.GetElementById(orderDataModel.ClientId);
@@ -98,13 +93,10 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             }
         }
 
-        // Сохраняем заказ
         _orderStorage.AddElement(orderDataModel);
 
-        // Списание ингредиентов
         WriteOffIngredients(orderDataModel);
 
-        // Обновляем сумму покупок клиента, если он есть
         if (!string.IsNullOrWhiteSpace(orderDataModel.ClientId))
         {
             UpdateClientPurchaseTotal(orderDataModel.ClientId, orderDataModel.FinalAmount);
@@ -124,7 +116,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             throw new ValidationException($"Некорректный статус заказа: {status}");
         }
 
-        // Проверка возможности смены статуса
         if (order.Status == OrderStatus.Served || order.Status == OrderStatus.Paid)
         {
             throw new ValidationException("Нельзя изменить статус поданного или оплаченного заказа");
@@ -135,7 +126,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             throw new ValidationException("Нельзя изменить статус отмененного заказа");
         }
 
-        // Создаем обновленный заказ
         var updatedOrder = new OrderDataModel(
             order.Id,
             order.CreatedAt,
@@ -154,7 +144,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
 
         var order = GetOrderById(id);
 
-        // Проверка возможности отмены
         if (order.Status == OrderStatus.Served || order.Status == OrderStatus.Paid)
         {
             throw new ValidationException("Нельзя отменить поданный или оплаченный заказ");
@@ -181,7 +170,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             return 0;
         }
 
-        // Получаем активные скидки клиента
         var activeDiscounts = _discountStorage.GetActiveDiscountsForClient(clientId, DateTime.Now);
 
         if (activeDiscounts == null || activeDiscounts.Count == 0)
@@ -189,7 +177,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             return 0;
         }
 
-        // Суммируем проценты скидок
         decimal totalDiscountPercent = activeDiscounts.Sum(x => x.Percent);
         if (totalDiscountPercent > 100) totalDiscountPercent = 100;
 
@@ -198,7 +185,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
 
     private bool CheckIngredientsAvailability(OrderDataModel orderDataModel)
     {
-        // Собираем все необходимые ингредиенты
         var requiredIngredients = new Dictionary<string, decimal>();
 
         foreach (var item in orderDataModel.Items)
@@ -225,7 +211,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
             }
         }
 
-        // Проверяем наличие каждого ингредиента
         foreach (var required in requiredIngredients)
         {
             var ingredient = _ingredientStorage.GetElementById(required.Key);
@@ -259,7 +244,6 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
 
                 _writeOffLogic.RecordWriteOff(writeOff);
 
-                // Обновляем остаток ингредиента
                 var ingredient = _ingredientStorage.GetElementById(lunchIngredient.IngredientId);
                 if (ingredient != null)
                 {

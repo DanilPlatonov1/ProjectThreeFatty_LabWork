@@ -26,7 +26,6 @@ public class IngredientWriteOffBusinessLogic : IIngredientWriteOffBusinessLogicC
         _logger.LogInformation("GetAllWriteOffs with startDate: {startDate}, endDate: {endDate}, orderId: {orderId}, ingredientId: {ingredientId}",
             startDate, endDate, orderId, ingredientId);
 
-        // Проверка корректности дат
         if (startDate.HasValue && endDate.HasValue && startDate.Value > endDate.Value)
         {
             throw new IncorrectDatesException(startDate.Value, endDate.Value);
@@ -48,7 +47,6 @@ public class IngredientWriteOffBusinessLogic : IIngredientWriteOffBusinessLogicC
     {
         _logger.LogInformation("GetTotalWriteOffsByIngredient from {startDate} to {endDate}", startDate, endDate);
 
-        // Проверка корректности дат
         if (startDate > endDate)
         {
             throw new IncorrectDatesException(startDate, endDate);

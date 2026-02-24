@@ -38,7 +38,6 @@ public class LunchDataModel : IValidation
         if (Ingredients == null || Ingredients.Count == 0)
             throw new ValidationException("Обед должен содержать хотя бы один ингредиент");
 
-        // Валидируем все ингредиенты
         foreach (var ingredient in Ingredients)
         {
             ingredient.Validate();

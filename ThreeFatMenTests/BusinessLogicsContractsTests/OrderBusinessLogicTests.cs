@@ -54,7 +54,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetAllOrders_ReturnList_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
         var clientId = Guid.NewGuid().ToString();
@@ -76,10 +75,8 @@ internal class OrderBusinessLogicTests
         _orderStorageMock.Setup(x => x.GetList(startDate, endDate, clientId, null))
             .Returns(listOriginal);
 
-        // Act
         var list = _orderBusinessLogic.GetAllOrders(startDate, endDate, clientId);
 
-        // Assert
         Assert.That(list, Is.Not.Null);
         Assert.That(list, Is.EquivalentTo(listOriginal));
         _orderStorageMock.Verify(x => x.GetList(startDate, endDate, clientId, null), Times.Once);
@@ -88,17 +85,14 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetAllOrders_ReturnEmptyList_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
 
         _orderStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns([]);
 
-        // Act
         var list = _orderBusinessLogic.GetAllOrders(startDate, endDate, null);
 
-        // Assert
         Assert.That(list, Is.Not.Null);
         Assert.That(list, Has.Count.EqualTo(0));
         _orderStorageMock.Verify(x => x.GetList(startDate, endDate, null, null), Times.Once);
@@ -107,14 +101,12 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetAllOrders_ReturnNull_ThrowException_Test()
     {
-        // Arrange
         var startDate = DateTime.Now.AddDays(-30);
         var endDate = DateTime.Now;
 
         _orderStorageMock.Setup(x => x.GetList(startDate, endDate, null, null))
             .Returns((List<OrderDataModel>)null!);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.GetAllOrders(startDate, endDate, null),
             Throws.TypeOf<NullListException>());
         _orderStorageMock.Verify(x => x.GetList(startDate, endDate, null, null), Times.Once);
@@ -123,11 +115,9 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetAllOrders_IncorrectDates_ThrowException_Test()
     {
-        // Arrange
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(-30);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.GetAllOrders(startDate, endDate, null),
             Throws.TypeOf<IncorrectDatesException>());
         _orderStorageMock.Verify(x => x.GetList(It.IsAny<DateTime>(), It.IsAny<DateTime>(),
@@ -137,7 +127,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetOrderById_ReturnOrder_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -147,10 +136,8 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act
         var result = _orderBusinessLogic.GetOrderById(orderId);
 
-        // Assert
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Id, Is.EqualTo(orderId));
         _orderStorageMock.Verify(x => x.GetElementById(orderId), Times.Once);
@@ -159,11 +146,9 @@ internal class OrderBusinessLogicTests
     [Test]
     public void GetOrderById_OrderNotFound_ThrowException_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns((OrderDataModel)null!);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.GetOrderById(orderId),
             Throws.TypeOf<ElementNotFoundException>());
     }
@@ -171,7 +156,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void CreateOrder_Success_Test()
     {
-        // Arrange
         var lunchId = Guid.NewGuid().ToString();
         var ingredientId = Guid.NewGuid().ToString();
         var orderId = Guid.NewGuid().ToString();
@@ -193,10 +177,7 @@ internal class OrderBusinessLogicTests
                 new(orderId, lunchId, 2, 350)
             });
 
-        // Act
         _orderBusinessLogic.CreateOrder(order);
-
-        // Assert
         _orderStorageMock.Verify(x => x.AddElement(It.IsAny<OrderDataModel>()), Times.Once);
         _writeOffLogicMock.Verify(x => x.RecordWriteOff(It.IsAny<IngredientWriteOffDataModel>()), Times.Once);
     }
@@ -204,7 +185,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void CreateOrder_NotEnoughIngredients_ThrowException_Test()
     {
-        // Arrange
         var lunchId = Guid.NewGuid().ToString();
         var ingredientId = Guid.NewGuid().ToString();
         var orderId = Guid.NewGuid().ToString();
@@ -226,7 +206,6 @@ internal class OrderBusinessLogicTests
                 new(orderId, lunchId, 2, 350)
             });
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.CreateOrder(order),
             Throws.TypeOf<ValidationException>().With.Message.Contains("Недостаточно ингредиентов"));
 
@@ -237,7 +216,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void UpdateOrderStatus_Success_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -247,10 +225,8 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act
         _orderBusinessLogic.UpdateOrderStatus(orderId, "InProgress");
 
-        // Assert
         _orderStorageMock.Verify(x => x.UpdateElement(It.Is<OrderDataModel>(o =>
             o.Status == OrderStatus.InProgress)), Times.Once);
     }
@@ -258,7 +234,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void UpdateOrderStatus_InvalidStatus_ThrowException_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -268,7 +243,6 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.UpdateOrderStatus(orderId, "InvalidStatus"),
             Throws.TypeOf<ValidationException>());
         _orderStorageMock.Verify(x => x.UpdateElement(It.IsAny<OrderDataModel>()), Times.Never);
@@ -277,7 +251,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void UpdateOrderStatus_OrderAlreadyPaid_ThrowException_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Paid,
             new List<OrderItemDataModel>
@@ -287,7 +260,6 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.UpdateOrderStatus(orderId, "InProgress"),
             Throws.TypeOf<ValidationException>());
         _orderStorageMock.Verify(x => x.UpdateElement(It.IsAny<OrderDataModel>()), Times.Never);
@@ -296,7 +268,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void CancelOrder_Success_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -306,17 +277,14 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act
         _orderBusinessLogic.CancelOrder(orderId);
 
-        // Assert
         _orderStorageMock.Verify(x => x.CancelElement(orderId), Times.Once);
     }
 
     [Test]
     public void CancelOrder_OrderAlreadyServed_ThrowException_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Served,
             new List<OrderItemDataModel>
@@ -326,7 +294,6 @@ internal class OrderBusinessLogicTests
 
         _orderStorageMock.Setup(x => x.GetElementById(orderId)).Returns(order);
 
-        // Act & Assert
         Assert.That(() => _orderBusinessLogic.CancelOrder(orderId),
             Throws.TypeOf<ValidationException>());
         _orderStorageMock.Verify(x => x.CancelElement(It.IsAny<string>()), Times.Never);
@@ -335,7 +302,6 @@ internal class OrderBusinessLogicTests
     [Test]
     public void CalculateOrderTotal_ReturnsCorrectSum_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -344,17 +310,14 @@ internal class OrderBusinessLogicTests
                 new(orderId, Guid.NewGuid().ToString(), 1, 400)
             });
 
-        // Act
         var total = _orderBusinessLogic.CalculateOrderTotal(order);
 
-        // Assert
-        Assert.That(total, Is.EqualTo(1100)); // 2*350 + 1*400
+        Assert.That(total, Is.EqualTo(1100));
     }
 
     [Test]
     public void ApplyDiscounts_ClientWithDiscount_ReturnsDiscountedAmount_Test()
     {
-        // Arrange
         var clientId = Guid.NewGuid().ToString();
         var orderId = Guid.NewGuid().ToString();
 
@@ -373,17 +336,14 @@ internal class OrderBusinessLogicTests
         _discountStorageMock.Setup(x => x.GetActiveDiscountsForClient(clientId, It.IsAny<DateTime>()))
             .Returns(discounts);
 
-        // Act
         var discountAmount = _orderBusinessLogic.ApplyDiscounts(order, clientId);
 
-        // Assert
-        Assert.That(discountAmount, Is.EqualTo(70)); // 700 * 0.1
+        Assert.That(discountAmount, Is.EqualTo(70));
     }
 
     [Test]
     public void ApplyDiscounts_ClientWithoutDiscount_ReturnsZero_Test()
     {
-        // Arrange
         var clientId = Guid.NewGuid().ToString();
         var orderId = Guid.NewGuid().ToString();
 
@@ -396,17 +356,14 @@ internal class OrderBusinessLogicTests
         _discountStorageMock.Setup(x => x.GetActiveDiscountsForClient(clientId, It.IsAny<DateTime>()))
             .Returns([]);
 
-        // Act
         var discountAmount = _orderBusinessLogic.ApplyDiscounts(order, clientId);
 
-        // Assert
         Assert.That(discountAmount, Is.EqualTo(0));
     }
 
     [Test]
     public void ApplyDiscounts_NoClient_ReturnsZero_Test()
     {
-        // Arrange
         var orderId = Guid.NewGuid().ToString();
         var order = new OrderDataModel(orderId, DateTime.Now, null, OrderStatus.Created,
             new List<OrderItemDataModel>
@@ -414,10 +371,8 @@ internal class OrderBusinessLogicTests
                 new(orderId, Guid.NewGuid().ToString(), 2, 350)
             });
 
-        // Act
         var discountAmount = _orderBusinessLogic.ApplyDiscounts(order, null);
 
-        // Assert
         Assert.That(discountAmount, Is.EqualTo(0));
         _discountStorageMock.Verify(x => x.GetActiveDiscountsForClient(It.IsAny<string>(), It.IsAny<DateTime>()),
             Times.Never);

@@ -31,7 +31,6 @@ internal class LunchPriceHistoryBusinessLogicTests
     [Test]
     public void RecordPriceChange_ValidData_Success()
     {
-        // Arrange
         var lunchId = Guid.NewGuid().ToString();
         var oldPrice = 350m;
         var newPrice = 400m;
@@ -43,10 +42,8 @@ internal class LunchPriceHistoryBusinessLogicTests
         _historyStorageMock.Setup(x => x.AddElement(It.IsAny<LunchPriceHistoryDataModel>()))
             .Callback((LunchPriceHistoryDataModel x) => addedRecord = x);
 
-        // Act
         _historyBusinessLogic.RecordPriceChange(lunchId, oldPrice, newPrice, changedBy, reason);
 
-        // Assert
         Assert.That(addedRecord, Is.Not.Null);
         Assert.That(addedRecord.LunchId, Is.EqualTo(lunchId));
         Assert.That(addedRecord.OldPrice, Is.EqualTo(oldPrice));
@@ -61,7 +58,6 @@ internal class LunchPriceHistoryBusinessLogicTests
     [Test]
     public void RecordPriceChange_InvalidLunchId_ThrowException()
     {
-        // Act & Assert
         Assert.That(() => _historyBusinessLogic.RecordPriceChange("invalid-guid", 350, 400, "Admin"),
             Throws.TypeOf<ValidationException>());
 
@@ -71,7 +67,6 @@ internal class LunchPriceHistoryBusinessLogicTests
     [Test]
     public void GetHistoryByLunch_ValidLunchId_ReturnsList()
     {
-        // Arrange
         var lunchId = Guid.NewGuid().ToString();
         var expectedList = new List<LunchPriceHistoryDataModel>
         {
@@ -81,10 +76,8 @@ internal class LunchPriceHistoryBusinessLogicTests
 
         _historyStorageMock.Setup(x => x.GetByLunchId(lunchId)).Returns(expectedList);
 
-        // Act
         var result = _historyBusinessLogic.GetHistoryByLunch(lunchId);
 
-        // Assert
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Count, Is.EqualTo(2));
         Assert.That(result, Is.EquivalentTo(expectedList));
