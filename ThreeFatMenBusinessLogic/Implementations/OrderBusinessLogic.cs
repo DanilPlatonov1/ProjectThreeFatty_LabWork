@@ -287,6 +287,7 @@ public class OrderBusinessLogic : IOrderBusinessLogicContract
                 client.Id,
                 client.FullName,
                 client.PhoneNumber,
+                client.Email,
                 client.MonthlyPurchaseTotal + amount,
                 client.CurrentDiscountPercent
             );

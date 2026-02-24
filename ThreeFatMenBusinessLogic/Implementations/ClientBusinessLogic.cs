@@ -40,7 +40,6 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
             throw new ArgumentNullException(nameof(data));
         }
 
-        // Проверка на GUID (идентификатор)
         if (Guid.TryParse(data, out _))
         {
             var client = _clientStorage.GetElementById(data);
@@ -51,7 +50,6 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
             return client;
         }
 
-        // Проверка на номер телефона
         if (Regex.IsMatch(data, @"^((8|\+7)[\- ]?)?(\(?\d{3}\)?[\- ]?)?[\d\- ]{7,10}$"))
         {
             var client = _clientStorage.GetElementByPhoneNumber(data);
@@ -62,7 +60,6 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
             return client;
         }
 
-        // Поиск по ФИО
         var clientByName = _clientStorage.GetElementByFullName(data);
         if (clientByName == null)
         {
@@ -77,17 +74,14 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
 
         ArgumentNullException.ThrowIfNull(clientDataModel);
 
-        // Валидация данных
         clientDataModel.Validate();
 
-        // Проверка на уникальность номера телефона
         var existingByPhone = _clientStorage.GetElementByPhoneNumber(clientDataModel.PhoneNumber);
         if (existingByPhone != null)
         {
             throw new ElementExistsException("PhoneNumber", clientDataModel.PhoneNumber);
         }
 
-        // Проверка на уникальность ФИО (можно сделать необязательной, если в ресторане могут быть однофамильцы)
         var existingByName = _clientStorage.GetElementByFullName(clientDataModel.FullName);
         if (existingByName != null)
         {
@@ -104,24 +98,20 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
 
         ArgumentNullException.ThrowIfNull(clientDataModel);
 
-        // Валидация данных
         clientDataModel.Validate();
 
-        // Проверка существования клиента
         var existingClient = _clientStorage.GetElementById(clientDataModel.Id);
         if (existingClient == null)
         {
             throw new ElementNotFoundException(clientDataModel.Id);
         }
 
-        // Проверка на уникальность номера телефона (исключая текущего клиента)
         var existingByPhone = _clientStorage.GetElementByPhoneNumber(clientDataModel.PhoneNumber);
         if (existingByPhone != null && existingByPhone.Id != clientDataModel.Id)
         {
             throw new ElementExistsException("PhoneNumber", clientDataModel.PhoneNumber);
         }
 
-        // Проверка на уникальность ФИО (исключая текущего клиента)
         var existingByName = _clientStorage.GetElementByFullName(clientDataModel.FullName);
         if (existingByName != null && existingByName.Id != clientDataModel.Id)
         {
@@ -146,15 +136,11 @@ public class ClientBusinessLogic : IClientBusinessLogicContract
             throw new ValidationException("Id is not a unique identifier");
         }
 
-        // Проверка существования клиента
         var existingClient = _clientStorage.GetElementById(id);
         if (existingClient == null)
         {
             throw new ElementNotFoundException(id);
         }
-
-        // Проверка, нет ли у клиента активных заказов
-        // Этот функционал будет добавлен позже, когда будет готов OrderStorage
 
         _clientStorage.DeleteElement(id);
         _logger.LogInformation("Client deleted successfully with id: {id}", id);

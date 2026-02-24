@@ -12,6 +12,7 @@ internal class ClientBusinessLogicTests
 {
     private ClientBusinessLogic _clientBusinessLogic;
     private Mock<IClientStorageContract> _clientStorageMock;
+    private const string TestEmail = "test@mail.ru";
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
@@ -34,9 +35,9 @@ internal class ClientBusinessLogicTests
         // Arrange
         var listOriginal = new List<ClientDataModel>
         {
-            new(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 1500, 5),
-            new(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", 2300, 7),
-            new(Guid.NewGuid().ToString(), "Сергей Сергеев", "+7-333-333-33-33", 800, 3)
+            new(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", "ivan@mail.ru", 1500, 5),
+            new(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", "petr@mail.ru", 2300, 7),
+            new(Guid.NewGuid().ToString(), "Сергей Сергеев", "+7-333-333-33-33", "sergey@mail.ru", 800, 3)
         };
         _clientStorageMock.Setup(x => x.GetList()).Returns(listOriginal);
 
@@ -90,7 +91,7 @@ internal class ClientBusinessLogicTests
     {
         // Arrange
         var id = Guid.NewGuid().ToString();
-        var record = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
         _clientStorageMock.Setup(x => x.GetElementById(id)).Returns(record);
 
         // Act
@@ -109,7 +110,7 @@ internal class ClientBusinessLogicTests
     {
         // Arrange
         var phone = "+7-111-111-11-11";
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", phone, 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", phone, TestEmail, 1500, 5);
         _clientStorageMock.Setup(x => x.GetElementByPhoneNumber(phone)).Returns(record);
 
         // Act
@@ -128,7 +129,7 @@ internal class ClientBusinessLogicTests
     {
         // Arrange
         var fullName = "Иван Иванов";
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), fullName, "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), fullName, "+7-111-111-11-11", TestEmail, 1500, 5);
         _clientStorageMock.Setup(x => x.GetElementByFullName(fullName)).Returns(record);
 
         // Act
@@ -216,7 +217,7 @@ internal class ClientBusinessLogicTests
     {
         // Arrange
         var flag = false;
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
 
         _clientStorageMock.Setup(x => x.GetElementByPhoneNumber(record.PhoneNumber)).Returns((ClientDataModel)null!);
         _clientStorageMock.Setup(x => x.GetElementByFullName(record.FullName)).Returns((ClientDataModel)null!);
@@ -227,6 +228,7 @@ internal class ClientBusinessLogicTests
                 flag = x.Id == record.Id &&
                        x.FullName == record.FullName &&
                        x.PhoneNumber == record.PhoneNumber &&
+                       x.Email == record.Email &&  // Добавлена проверка email
                        x.MonthlyPurchaseTotal == record.MonthlyPurchaseTotal &&
                        x.CurrentDiscountPercent == record.CurrentDiscountPercent;
             });
@@ -251,7 +253,7 @@ internal class ClientBusinessLogicTests
     public void InsertClient_InvalidRecord_ThrowException_Test()
     {
         // Act & Assert
-        Assert.That(() => _clientBusinessLogic.InsertClient(new ClientDataModel("id", "", "phone", 1500, 5)),
+        Assert.That(() => _clientBusinessLogic.InsertClient(new ClientDataModel("id", "", "phone", "", 1500, 5)),
             Throws.TypeOf<ValidationException>());
         _clientStorageMock.Verify(x => x.AddElement(It.IsAny<ClientDataModel>()), Times.Never);
     }
@@ -264,7 +266,7 @@ internal class ClientBusinessLogicTests
         _clientStorageMock.Setup(x => x.GetElementByFullName(It.IsAny<string>())).Returns((ClientDataModel)null!);
         _clientStorageMock.Setup(x => x.AddElement(It.IsAny<ClientDataModel>())).Throws(new StorageException(new InvalidOperationException()));
 
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
 
         // Act & Assert
         Assert.That(() => _clientBusinessLogic.InsertClient(record), Throws.TypeOf<StorageException>());
@@ -276,7 +278,7 @@ internal class ClientBusinessLogicTests
     {
         // Arrange
         var flag = false;
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
 
         _clientStorageMock.Setup(x => x.GetElementById(record.Id)).Returns(record);
         _clientStorageMock.Setup(x => x.GetElementByPhoneNumber(record.PhoneNumber)).Returns(record);
@@ -288,6 +290,7 @@ internal class ClientBusinessLogicTests
                 flag = x.Id == record.Id &&
                        x.FullName == record.FullName &&
                        x.PhoneNumber == record.PhoneNumber &&
+                       x.Email == record.Email &&  // Добавлена проверка email
                        x.MonthlyPurchaseTotal == record.MonthlyPurchaseTotal &&
                        x.CurrentDiscountPercent == record.CurrentDiscountPercent;
             });
@@ -312,7 +315,7 @@ internal class ClientBusinessLogicTests
     public void UpdateClient_InvalidRecord_ThrowException_Test()
     {
         // Act & Assert
-        Assert.That(() => _clientBusinessLogic.UpdateClient(new ClientDataModel("id", "", "phone", 1500, 5)),
+        Assert.That(() => _clientBusinessLogic.UpdateClient(new ClientDataModel("id", "", "phone", "", 1500, 5)),
             Throws.TypeOf<ValidationException>());
         _clientStorageMock.Verify(x => x.UpdateElement(It.IsAny<ClientDataModel>()), Times.Never);
     }
@@ -321,7 +324,7 @@ internal class ClientBusinessLogicTests
     public void UpdateClient_StorageThrowError_ThrowException_Test()
     {
         // Arrange
-        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var record = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
 
         _clientStorageMock.Setup(x => x.GetElementById(record.Id)).Returns(record);
         _clientStorageMock.Setup(x => x.GetElementByPhoneNumber(record.PhoneNumber)).Returns(record);
@@ -340,7 +343,7 @@ internal class ClientBusinessLogicTests
         var id = Guid.NewGuid().ToString();
         var flag = false;
 
-        var existingClient = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var existingClient = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
         _clientStorageMock.Setup(x => x.GetElementById(id)).Returns(existingClient);
 
         _clientStorageMock.Setup(x => x.DeleteElement(It.Is((string x) => x == id)))
@@ -392,7 +395,7 @@ internal class ClientBusinessLogicTests
         // Arrange
         var id = Guid.NewGuid().ToString();
 
-        var existingClient = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", 1500, 5);
+        var existingClient = new ClientDataModel(id, "Иван Иванов", "+7-111-111-11-11", TestEmail, 1500, 5);
         _clientStorageMock.Setup(x => x.GetElementById(id)).Returns(existingClient);
 
         _clientStorageMock.Setup(x => x.DeleteElement(It.IsAny<string>()))

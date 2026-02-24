@@ -15,6 +15,7 @@ internal class DiscountBusinessLogicTests
     private Mock<IDiscountStorageContract> _discountStorageMock;
     private Mock<IClientStorageContract> _clientStorageMock;
     private Mock<IOrderStorageContract> _orderStorageMock;
+    private const string TestEmail = "test@mail.ru";
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
@@ -200,7 +201,7 @@ internal class DiscountBusinessLogicTests
         // Arrange
         var flag = false;
         var clientId = Guid.NewGuid().ToString();
-        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", 5000, 0);
+        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", TestEmail, 5000, 0); // Добавлен email
         var record = new DiscountDataModel(
             Guid.NewGuid().ToString(),
             clientId,
@@ -276,7 +277,7 @@ internal class DiscountBusinessLogicTests
     {
         // Arrange
         var clientId = Guid.NewGuid().ToString();
-        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", 5000, 0);
+        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", TestEmail, 5000, 0); // Добавлен email
         var record = new DiscountDataModel(
             Guid.NewGuid().ToString(),
             clientId,
@@ -310,7 +311,7 @@ internal class DiscountBusinessLogicTests
         // Arrange
         var flag = false;
         var clientId = Guid.NewGuid().ToString();
-        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", 5000, 0);
+        var client = new ClientDataModel(clientId, "Иван Иванов", "+7-111-111-11-11", TestEmail, 5000, 0); // Добавлен email
         var discountId = Guid.NewGuid().ToString();
         var record = new DiscountDataModel(
             discountId,
@@ -457,8 +458,8 @@ internal class DiscountBusinessLogicTests
         // Arrange
         var calculationDate = new DateTime(2024, 1, 1);
 
-        var client1 = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 5000, 0);
-        var client2 = new ClientDataModel(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", 3000, 0);
+        var client1 = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 5000, 0); // Добавлен email
+        var client2 = new ClientDataModel(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", TestEmail, 3000, 0); // Добавлен email
         var clients = new List<ClientDataModel> { client1, client2 };
 
         _clientStorageMock.Setup(x => x.GetList()).Returns(clients);
@@ -468,17 +469,17 @@ internal class DiscountBusinessLogicTests
 
         // Для client1: 2 * 350 = 700 рублей -> скидка 0% (меньше 1000)
         var orders1 = new List<OrderDataModel>
-    {
-        new(Guid.NewGuid().ToString(), DateTime.Now, client1.Id, OrderStatus.Paid,
-            new List<OrderItemDataModel> { new(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), 2, 350) })
-    };
+        {
+            new(Guid.NewGuid().ToString(), DateTime.Now, client1.Id, OrderStatus.Paid,
+                new List<OrderItemDataModel> { new(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), 2, 350) })
+        };
 
         // Для client2: 1 * 400 = 400 рублей -> скидка 0% (меньше 1000)
         var orders2 = new List<OrderDataModel>
-    {
-        new(Guid.NewGuid().ToString(), DateTime.Now, client2.Id, OrderStatus.Paid,
-            new List<OrderItemDataModel> { new(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), 1, 400) })
-    };
+        {
+            new(Guid.NewGuid().ToString(), DateTime.Now, client2.Id, OrderStatus.Paid,
+                new List<OrderItemDataModel> { new(Guid.NewGuid().ToString(), Guid.NewGuid().ToString(), 1, 400) })
+        };
 
         _orderStorageMock.Setup(x => x.GetList(startDate, endDate, client1.Id, OrderStatus.Paid))
             .Returns(orders1);
@@ -505,7 +506,7 @@ internal class DiscountBusinessLogicTests
         // Arrange
         var calculationDate = new DateTime(2024, 1, 1);
 
-        var client = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", 500, 0);
+        var client = new ClientDataModel(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", TestEmail, 500, 0); // Добавлен email
         var clients = new List<ClientDataModel> { client };
 
         _clientStorageMock.Setup(x => x.GetList()).Returns(clients);
