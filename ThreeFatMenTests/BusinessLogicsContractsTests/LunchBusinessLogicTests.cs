@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using ThreeFatMenBusinessLogic.Implementations;
+using ThreeFatMenContracts.BusinessLogicsContracts;
 using ThreeFatMenContracts.DataModels;
 using ThreeFatMenContracts.Exceptions;
 using ThreeFatMenContracts.StoragesContracts;
@@ -13,15 +14,19 @@ internal class LunchBusinessLogicTests
     private LunchBusinessLogic _lunchBusinessLogic;
     private Mock<ILunchStorageContract> _lunchStorageMock;
     private Mock<IIngredientStorageContract> _ingredientStorageMock;
+    private Mock<ILunchPriceHistoryBusinessLogicContract> _priceHistoryMock; // Добавляем мок для истории цен
 
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
         _lunchStorageMock = new Mock<ILunchStorageContract>();
         _ingredientStorageMock = new Mock<IIngredientStorageContract>();
+        _priceHistoryMock = new Mock<ILunchPriceHistoryBusinessLogicContract>(); // Инициализируем мок
+
         _lunchBusinessLogic = new LunchBusinessLogic(
             _lunchStorageMock.Object,
             _ingredientStorageMock.Object,
+            _priceHistoryMock.Object, // Добавляем в конструктор
             new Mock<ILogger<LunchBusinessLogic>>().Object);
     }
 
@@ -30,6 +35,7 @@ internal class LunchBusinessLogicTests
     {
         _lunchStorageMock.Reset();
         _ingredientStorageMock.Reset();
+        _priceHistoryMock.Reset(); // Сбрасываем мок истории цен
     }
 
     [Test]
@@ -407,10 +413,97 @@ internal class LunchBusinessLogicTests
         var record = new LunchDataModel(id, "Борщ", "Наваристый борщ", 350, true,
             new List<LunchIngredientDataModel>
             {
-                new(id, ingredientId, 0.2m)
+            new(id, ingredientId, 0.2m)
             });
         var existing = new LunchDataModel(id, "Борщ", "Старый борщ", 300, true,
+            new List<LunchIngredientDataModel>
+            {
+            new(id, ingredientId, 0.2m)
+            });
+
+        // Настраиваем моки хранилищ
+        _lunchStorageMock.Setup(x => x.GetElementById(id)).Returns(existing);
+        _lunchStorageMock.Setup(x => x.GetElementByName(record.Name)).Returns(existing);
+
+        var ingredient = new IngredientDataModel(ingredientId, "Свекла", "кг", 10, 50);
+        _ingredientStorageMock.Setup(x => x.GetElementById(ingredientId)).Returns(ingredient);
+
+        // Настраиваем мок для истории цен - важно! Нужно настроить, чтобы RecordPriceChange не падал
+        _priceHistoryMock.Setup(x => x.RecordPriceChange(
+            It.IsAny<string>(),
+            It.IsAny<decimal>(),
+            It.IsAny<decimal>(),
+            It.IsAny<string>(),
+            It.IsAny<string>()))
+            .Verifiable();
+
+        _lunchStorageMock.Setup(x => x.UpdateElement(It.IsAny<LunchDataModel>()))
+            .Callback((LunchDataModel x) =>
+            {
+                flag = x.Id == record.Id &&
+                       x.Name == record.Name &&
+                       x.Description == record.Description &&
+                       x.BasePrice == record.BasePrice &&
+                       x.IsActive == record.IsActive;
+            });
+
+        // Act
+        _lunchBusinessLogic.UpdateLunch(record);
+
+        // Assert
+        _lunchStorageMock.Verify(x => x.GetElementById(id), Times.Once);
+        _lunchStorageMock.Verify(x => x.GetElementByName(record.Name), Times.Once);
+        _ingredientStorageMock.Verify(x => x.GetElementById(ingredientId), Times.Once);
+        _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Once);
+
+        // Проверяем, что была записана история изменения цены
+        _priceHistoryMock.Verify(x => x.RecordPriceChange(
+            id,
+            300,
+            350,
+            It.IsAny<string>(),
+            It.IsAny<string>()), Times.Once);
+
+        Assert.That(flag, Is.True);
+    }
+
+    [Test]
+    public void UpdateLunch_NullRecord_ThrowException_Test()
+    {
+        // Act & Assert
+        Assert.That(() => _lunchBusinessLogic.UpdateLunch(null), Throws.TypeOf<ArgumentNullException>());
+        _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Never);
+    }
+
+    [Test]
+    public void UpdateLunch_InvalidRecord_ThrowException_Test()
+    {
+        // Arrange
+        var record = new LunchDataModel(Guid.NewGuid().ToString(), "", "", 0, true,
             new List<LunchIngredientDataModel>());
+
+        // Act & Assert
+        Assert.That(() => _lunchBusinessLogic.UpdateLunch(record), Throws.TypeOf<ValidationException>());
+        _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Never);
+    }
+
+    [Test]
+    public void UpdateLunch_PriceNotChanged_NoHistoryRecord_Test()
+    {
+        // Arrange
+        var flag = false;
+        var id = Guid.NewGuid().ToString();
+        var ingredientId = Guid.NewGuid().ToString();
+        var record = new LunchDataModel(id, "Борщ", "Наваристый борщ", 300, true,  // Цена 300 (как и была)
+            new List<LunchIngredientDataModel>
+            {
+            new(id, ingredientId, 0.2m)
+            });
+        var existing = new LunchDataModel(id, "Борщ", "Старый борщ", 300, true,    // Старая цена тоже 300
+            new List<LunchIngredientDataModel>
+            {
+            new(id, ingredientId, 0.2m)
+            });
 
         _lunchStorageMock.Setup(x => x.GetElementById(id)).Returns(existing);
         _lunchStorageMock.Setup(x => x.GetElementByName(record.Name)).Returns(existing);
@@ -436,27 +529,16 @@ internal class LunchBusinessLogicTests
         _lunchStorageMock.Verify(x => x.GetElementByName(record.Name), Times.Once);
         _ingredientStorageMock.Verify(x => x.GetElementById(ingredientId), Times.Once);
         _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Once);
+
+        // Проверяем, что запись в историю НЕ вызывалась (цена не изменилась)
+        _priceHistoryMock.Verify(x => x.RecordPriceChange(
+            It.IsAny<string>(),
+            It.IsAny<decimal>(),
+            It.IsAny<decimal>(),
+            It.IsAny<string>(),
+            It.IsAny<string>()), Times.Never);
+
         Assert.That(flag, Is.True);
-    }
-
-    [Test]
-    public void UpdateLunch_NullRecord_ThrowException_Test()
-    {
-        // Act & Assert
-        Assert.That(() => _lunchBusinessLogic.UpdateLunch(null), Throws.TypeOf<ArgumentNullException>());
-        _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Never);
-    }
-
-    [Test]
-    public void UpdateLunch_InvalidRecord_ThrowException_Test()
-    {
-        // Arrange
-        var record = new LunchDataModel(Guid.NewGuid().ToString(), "", "", 0, true,
-            new List<LunchIngredientDataModel>());
-
-        // Act & Assert
-        Assert.That(() => _lunchBusinessLogic.UpdateLunch(record), Throws.TypeOf<ValidationException>());
-        _lunchStorageMock.Verify(x => x.UpdateElement(It.IsAny<LunchDataModel>()), Times.Never);
     }
 
     [Test]

@@ -13,14 +13,17 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
     private readonly ILogger _logger;
     private readonly ILunchStorageContract _lunchStorage;
     private readonly IIngredientStorageContract _ingredientStorage;
+    private readonly ILunchPriceHistoryBusinessLogicContract _priceHistoryLogic;
 
     public LunchBusinessLogic(
         ILunchStorageContract lunchStorage,
         IIngredientStorageContract ingredientStorage,
+        ILunchPriceHistoryBusinessLogicContract priceHistoryLogic,
         ILogger<LunchBusinessLogic> logger)
     {
         _lunchStorage = lunchStorage;
         _ingredientStorage = ingredientStorage;
+        _priceHistoryLogic = priceHistoryLogic;
         _logger = logger;
     }
 
@@ -94,7 +97,7 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
         ArgumentNullException.ThrowIfNull(lunchDataModel);
         lunchDataModel.Validate();
 
-        // Проверка существования - должно быть ПЕРВЫМ
+        // Проверка существования
         var existing = _lunchStorage.GetElementById(lunchDataModel.Id);
         if (existing == null)
         {
@@ -116,6 +119,18 @@ public class LunchBusinessLogic : ILunchBusinessLogicContract
             {
                 throw new ElementNotFoundException($"Ingredient with id {ingredient.IngredientId} not found");
             }
+        }
+
+        // Если изменилась цена - записываем в историю
+        if (existing.BasePrice != lunchDataModel.BasePrice)
+        {
+            _priceHistoryLogic.RecordPriceChange(
+                lunchDataModel.Id,
+                existing.BasePrice,
+                lunchDataModel.BasePrice,
+                "System", // Здесь должен быть текущий пользователь
+                "Изменение цены обеда"
+            );
         }
 
         _lunchStorage.UpdateElement(lunchDataModel);
