@@ -35,8 +35,8 @@ internal class ClientBusinessLogicTests
         var listOriginal = new List<ClientDataModel>
         {
             new(Guid.NewGuid().ToString(), "Иван Иванов", "+7-111-111-11-11", "ivan@mail.ru", 1500, 5),
-            new(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", "petr@mail.ru", 2300, 7),
-            new(Guid.NewGuid().ToString(), "Сергей Сергеев", "+7-333-333-33-33", "sergey@mail.ru", 800, 3)
+            new(Guid.NewGuid().ToString(), "Петр Петров", "+7-222-222-22-22", "petr@gmail.com", 2300, 7),
+            new(Guid.NewGuid().ToString(), "Сергей Сергеев", "+7-333-333-33-33", "sergey@yandex.ru", 800, 3)
         };
         _clientStorageMock.Setup(x => x.GetList()).Returns(listOriginal);
 
