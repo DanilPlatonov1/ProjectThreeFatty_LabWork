@@ -22,8 +22,8 @@ internal class IngredientWriteOffBusinessLogicTests
             new Mock<ILogger<IngredientWriteOffBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _writeOffStorageMock.Reset();
     }

@@ -22,8 +22,8 @@ internal class LunchPriceHistoryBusinessLogicTests
             new Mock<ILogger<LunchPriceHistoryBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _historyStorageMock.Reset();
     }

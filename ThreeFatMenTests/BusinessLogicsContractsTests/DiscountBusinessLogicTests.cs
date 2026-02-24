@@ -30,8 +30,8 @@ internal class DiscountBusinessLogicTests
             new Mock<ILogger<DiscountBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _discountStorageMock.Reset();
         _clientStorageMock.Reset();

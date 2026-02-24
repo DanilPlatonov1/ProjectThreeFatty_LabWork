@@ -22,8 +22,8 @@ internal class IngredientBusinessLogicTests
             new Mock<ILogger<IngredientBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _ingredientStorageMock.Reset();
     }

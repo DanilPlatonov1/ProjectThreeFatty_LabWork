@@ -23,8 +23,8 @@ internal class ClientBusinessLogicTests
             new Mock<ILogger<ClientBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _clientStorageMock.Reset();
     }

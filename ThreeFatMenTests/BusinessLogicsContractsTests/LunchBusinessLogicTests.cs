@@ -30,8 +30,8 @@ internal class LunchBusinessLogicTests
             new Mock<ILogger<LunchBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _lunchStorageMock.Reset();
         _ingredientStorageMock.Reset();

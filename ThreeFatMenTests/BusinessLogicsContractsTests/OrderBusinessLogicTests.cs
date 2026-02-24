@@ -40,8 +40,8 @@ internal class OrderBusinessLogicTests
             new Mock<ILogger<OrderBusinessLogic>>().Object);
     }
 
-    [SetUp]
-    public void SetUp()
+    [TearDown]
+    public void TearDown()
     {
         _orderStorageMock.Reset();
         _lunchStorageMock.Reset();
