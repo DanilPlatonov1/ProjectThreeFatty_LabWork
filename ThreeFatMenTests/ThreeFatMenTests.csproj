@@ -19,7 +19,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- ИСПРАВЛЕНО: используем правильное имя папки ThreeFattyContcrats -->
+		<ProjectReference Include="..\ThreeFatMenDatabase\ThreeFatMenDatabase.csproj" />
 		<ProjectReference Include="..\ThreeFattyContcrats\ThreeFatMenContracts.csproj" />
 		<ProjectReference Include="..\ThreeFatMenBusinessLogic\ThreeFatMenBusinessLogic.csproj" />
 	</ItemGroup>

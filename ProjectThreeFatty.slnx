@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="ThreeFatMenBusinessLogic/ThreeFatMenBusinessLogic.csproj" Id="15734404-7b10-4acc-aefc-8a48238b0c90" />
+  <Project Path="ThreeFatMenDatabase/ThreeFatMenDatabase.csproj" Id="bd96c350-bc27-4f81-89d7-468a469b07b3" />
   <Project Path="ThreeFatMenTests/ThreeFatMenTests.csproj" Id="53dc0628-325e-4e3b-88ac-f6133dec2bbc" />
   <Project Path="ThreeFattyContcrats/ThreeFatMenContracts.csproj" />
 </Solution>
