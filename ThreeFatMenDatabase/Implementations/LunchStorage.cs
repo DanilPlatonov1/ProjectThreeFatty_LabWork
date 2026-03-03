@@ -11,21 +11,51 @@ namespace ThreeFatMenDatabase.Implementations;
 public class LunchStorage : ILunchStorageContract
 {
     private readonly ThreeFatMenDbContext _dbContext;
-    private readonly Mapper _mapper;
+    private readonly IMapper _mapper;
 
     public LunchStorage(ThreeFatMenDbContext dbContext)
     {
         _dbContext = dbContext;
+
         var config = new MapperConfiguration(cfg =>
         {
             cfg.CreateMap<Lunch, LunchDataModel>()
-                .ForMember(dest => dest.Ingredients, opt => opt.MapFrom(src => src.LunchIngredients));
+                .ForMember(dest => dest.Ingredients, opt => opt.MapFrom(src => src.LunchIngredients))
+                .ConstructUsing(src => new LunchDataModel(
+                    src.Id,
+                    src.Name,
+                    src.Description,
+                    src.BasePrice,
+                    src.IsActive,
+                    new List<LunchIngredientDataModel>()));
+
             cfg.CreateMap<LunchDataModel, Lunch>()
-                .ForMember(dest => dest.LunchIngredients, opt => opt.MapFrom(src => src.Ingredients));
-            cfg.CreateMap<LunchIngredient, LunchIngredientDataModel>();
-            cfg.CreateMap<LunchIngredientDataModel, LunchIngredient>();
+                .ForMember(dest => dest.LunchIngredients, opt => opt.MapFrom(src => src.Ingredients))
+                .ConstructUsing(src => new Lunch
+                {
+                    Id = src.Id,
+                    Name = src.Name,
+                    Description = src.Description,
+                    BasePrice = src.BasePrice,
+                    IsActive = src.IsActive
+                });
+
+            cfg.CreateMap<LunchIngredient, LunchIngredientDataModel>()
+                .ConstructUsing(src => new LunchIngredientDataModel(
+                    src.LunchId,
+                    src.IngredientId,
+                    src.QuantityRequired));
+
+            cfg.CreateMap<LunchIngredientDataModel, LunchIngredient>()
+                .ConstructUsing(src => new LunchIngredient
+                {
+                    LunchId = src.LunchId,
+                    IngredientId = src.IngredientId,
+                    QuantityRequired = src.QuantityRequired
+                });
         });
-        _mapper = new Mapper(config);
+
+        _mapper = config.CreateMapper();
     }
 
     public List<LunchDataModel> GetList(bool onlyActive = true)
@@ -41,7 +71,28 @@ public class LunchStorage : ILunchStorageContract
                 query = query.Where(x => x.IsActive);
             }
 
-            return [.. query.Select(x => _mapper.Map<LunchDataModel>(x))];
+            var lunches = query.ToList();
+            var result = new List<LunchDataModel>();
+
+            foreach (var lunch in lunches)
+            {
+                var ingredients = lunch.LunchIngredients?
+                    .Select(li => new LunchIngredientDataModel(
+                        li.LunchId,
+                        li.IngredientId,
+                        li.QuantityRequired))
+                    .ToList() ?? new List<LunchIngredientDataModel>();
+
+                result.Add(new LunchDataModel(
+                    lunch.Id,
+                    lunch.Name,
+                    lunch.Description,
+                    lunch.BasePrice,
+                    lunch.IsActive,
+                    ingredients));
+            }
+
+            return result;
         }
         catch (Exception ex)
         {
@@ -54,13 +105,38 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            return [.. _dbContext.LunchIngredients
+            var lunchIds = _dbContext.LunchIngredients
                 .Where(li => li.IngredientId == ingredientId)
-                .Include(li => li.Lunch)
-                .ThenInclude(l => l.LunchIngredients)
-                .Select(li => li.Lunch)
-                .Where(l => l != null && l.IsActive)
-                .Select(l => _mapper.Map<LunchDataModel>(l))];
+                .Select(li => li.LunchId)
+                .Distinct()
+                .ToList();
+
+            var lunches = _dbContext.Lunches
+                .Include(x => x.LunchIngredients)
+                .Where(x => lunchIds.Contains(x.Id) && x.IsActive)
+                .ToList();
+
+            var result = new List<LunchDataModel>();
+
+            foreach (var lunch in lunches)
+            {
+                var ingredients = lunch.LunchIngredients?
+                    .Select(li => new LunchIngredientDataModel(
+                        li.LunchId,
+                        li.IngredientId,
+                        li.QuantityRequired))
+                    .ToList() ?? new List<LunchIngredientDataModel>();
+
+                result.Add(new LunchDataModel(
+                    lunch.Id,
+                    lunch.Name,
+                    lunch.Description,
+                    lunch.BasePrice,
+                    lunch.IsActive,
+                    ingredients));
+            }
+
+            return result;
         }
         catch (Exception ex)
         {
@@ -73,7 +149,26 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            return _mapper.Map<LunchDataModel>(GetLunchById(id));
+            var lunch = _dbContext.Lunches
+                .Include(x => x.LunchIngredients)
+                .FirstOrDefault(x => x.Id == id);
+
+            if (lunch == null) return null;
+
+            var ingredients = lunch.LunchIngredients?
+                .Select(li => new LunchIngredientDataModel(
+                    li.LunchId,
+                    li.IngredientId,
+                    li.QuantityRequired))
+                .ToList() ?? new List<LunchIngredientDataModel>();
+
+            return new LunchDataModel(
+                lunch.Id,
+                lunch.Name,
+                lunch.Description,
+                lunch.BasePrice,
+                lunch.IsActive,
+                ingredients);
         }
         catch (Exception ex)
         {
@@ -86,9 +181,26 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            return _mapper.Map<LunchDataModel>(_dbContext.Lunches
+            var lunch = _dbContext.Lunches
                 .Include(x => x.LunchIngredients)
-                .FirstOrDefault(x => x.Name == name));
+                .FirstOrDefault(x => x.Name == name);
+
+            if (lunch == null) return null;
+
+            var ingredients = lunch.LunchIngredients?
+                .Select(li => new LunchIngredientDataModel(
+                    li.LunchId,
+                    li.IngredientId,
+                    li.QuantityRequired))
+                .ToList() ?? new List<LunchIngredientDataModel>();
+
+            return new LunchDataModel(
+                lunch.Id,
+                lunch.Name,
+                lunch.Description,
+                lunch.BasePrice,
+                lunch.IsActive,
+                ingredients);
         }
         catch (Exception ex)
         {
@@ -101,15 +213,46 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            _dbContext.Lunches.Add(_mapper.Map<Lunch>(lunchDataModel));
+            if (_dbContext.Lunches.Any(x => x.Id == lunchDataModel.Id))
+            {
+                throw new ElementExistsException("Id", lunchDataModel.Id);
+            }
+
+            if (_dbContext.Lunches.Any(x => x.Name == lunchDataModel.Name))
+            {
+                throw new ElementExistsException("Name", lunchDataModel.Name);
+            }
+
+            var lunch = new Lunch
+            {
+                Id = lunchDataModel.Id,
+                Name = lunchDataModel.Name,
+                Description = lunchDataModel.Description,
+                BasePrice = lunchDataModel.BasePrice,
+                IsActive = lunchDataModel.IsActive
+            };
+
+            _dbContext.Lunches.Add(lunch);
+            _dbContext.SaveChanges();
+
+            foreach (var ingredient in lunchDataModel.Ingredients)
+            {
+                var lunchIngredient = new LunchIngredient
+                {
+                    LunchId = lunchDataModel.Id,
+                    IngredientId = ingredient.IngredientId,
+                    QuantityRequired = ingredient.QuantityRequired
+                };
+                _dbContext.LunchIngredients.Add(lunchIngredient);
+            }
             _dbContext.SaveChanges();
         }
-        catch (InvalidOperationException ex) when (ex.TargetSite?.Name == "ThrowIdentityConflict")
+        catch (Exception ex) when (ex is ElementExistsException)
         {
             _dbContext.ChangeTracker.Clear();
-            throw new ElementExistsException("Id", lunchDataModel.Id);
+            throw;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { ConstraintName: "IX_Lunches_Name" })
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.ConstraintName == "IX_Lunches_Name")
         {
             _dbContext.ChangeTracker.Clear();
             throw new ElementExistsException("Name", lunchDataModel.Name);
@@ -125,14 +268,28 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            var element = GetLunchById(lunchDataModel.Id) ?? throw new ElementNotFoundException(lunchDataModel.Id);
+            var existingLunch = _dbContext.Lunches
+                .Include(x => x.LunchIngredients)
+                .FirstOrDefault(x => x.Id == lunchDataModel.Id);
 
-            element.Name = lunchDataModel.Name;
-            element.Description = lunchDataModel.Description;
-            element.BasePrice = lunchDataModel.BasePrice;
-            element.IsActive = lunchDataModel.IsActive;
+            if (existingLunch == null)
+            {
+                throw new ElementNotFoundException(lunchDataModel.Id);
+            }
 
-            var existingIngredients = _dbContext.LunchIngredients.Where(li => li.LunchId == lunchDataModel.Id).ToList();
+            if (_dbContext.Lunches.Any(x => x.Name == lunchDataModel.Name && x.Id != lunchDataModel.Id))
+            {
+                throw new ElementExistsException("Name", lunchDataModel.Name);
+            }
+
+            existingLunch.Name = lunchDataModel.Name;
+            existingLunch.Description = lunchDataModel.Description;
+            existingLunch.BasePrice = lunchDataModel.BasePrice;
+            existingLunch.IsActive = lunchDataModel.IsActive;
+
+            var existingIngredients = _dbContext.LunchIngredients
+                .Where(x => x.LunchId == lunchDataModel.Id)
+                .ToList();
             _dbContext.LunchIngredients.RemoveRange(existingIngredients);
 
             foreach (var ingredient in lunchDataModel.Ingredients)
@@ -152,7 +309,12 @@ public class LunchStorage : ILunchStorageContract
             _dbContext.ChangeTracker.Clear();
             throw;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { ConstraintName: "IX_Lunches_Name" })
+        catch (ElementExistsException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            throw;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.ConstraintName == "IX_Lunches_Name")
         {
             _dbContext.ChangeTracker.Clear();
             throw new ElementExistsException("Name", lunchDataModel.Name);
@@ -168,8 +330,13 @@ public class LunchStorage : ILunchStorageContract
     {
         try
         {
-            var element = GetLunchById(id) ?? throw new ElementNotFoundException(id);
-            _dbContext.Lunches.Remove(element);
+            var lunch = _dbContext.Lunches.FirstOrDefault(x => x.Id == id);
+            if (lunch == null)
+            {
+                throw new ElementNotFoundException(id);
+            }
+
+            _dbContext.Lunches.Remove(lunch);
             _dbContext.SaveChanges();
         }
         catch (ElementNotFoundException)
@@ -183,8 +350,4 @@ public class LunchStorage : ILunchStorageContract
             throw new StorageException(ex);
         }
     }
-
-    private Lunch? GetLunchById(string id) => _dbContext.Lunches
-        .Include(x => x.LunchIngredients)
-        .FirstOrDefault(x => x.Id == id);
 }

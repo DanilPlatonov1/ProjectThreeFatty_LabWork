@@ -28,6 +28,21 @@ public class OrderDataModel : IValidation
         CalculateAmounts();
     }
 
+    public OrderDataModel(string id, DateTime createdAt, string? clientId,
+                         OrderStatus status, decimal totalAmount,
+                         decimal discountAmount, decimal finalAmount,
+                         List<OrderItemDataModel> items)
+    {
+        Id = id;
+        CreatedAt = createdAt;
+        ClientId = clientId;
+        Status = status;
+        TotalAmount = totalAmount;
+        DiscountAmount = discountAmount;
+        FinalAmount = finalAmount;
+        Items = items;
+    }
+
     private void CalculateAmounts()
     {
         TotalAmount = Items?.Sum(x => x.TotalPrice) ?? 0;
